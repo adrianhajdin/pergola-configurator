@@ -1,0 +1,74 @@
+// Data model for the pergola configurator (scope feature 3).
+// The API is the only tier that reaches the database. Category and priceType are
+// stored as strings (not Postgres enums) so an admin can extend the catalog in
+// Slice 5 without a schema migration; the shared Zod enums validate them at the
+// API boundary. Money is always integer cents. Config + price snapshots are Json
+// so a lead is self-contained even after the catalog or pricing rules change.
+
+generator client {
+  provider = "prisma-client-js"
+  // native: local dev. rhel-openssl-3.0.x: the Vercel serverless runtime.
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Neon: pooled endpoint for the app is not needed here (Railway is a
+  // persistent server), so url is the direct connection. directUrl is used by
+  // `prisma migrate` and may point at the same direct endpoint locally.
+  directUrl = env("DIRECT_URL")
+}
+
+/// A single selectable (or parametric) item in the option catalog.
+model CatalogOption {
+  id            String   @id @default(cuid())
+  /// Stable machine code a saved config references, e.g. "finish-anthracite".
+  code          String   @unique
+  /// One of the shared OptionCategory values: base | louver | finish | mounting | addon.
+  category      String
+  name          String
+  description   String?
+  /// One of the shared PriceType values: base | per_sqm | flat | per_unit.
+  priceType     String
+  /// Amount in integer cents.
+  priceCents    Int
+  /// For per_unit pricing: mm of the driving dimension per chargeable unit.
+  unitDivisorMm Int?
+  /// Hex swatch for finish options shown in the UI.
+  swatchHex     String?
+  imageUrl      String?
+  enabled       Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  metadata      Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([category, enabled, sortOrder])
+}
+
+/// A quote request (a lead). Self-contained: it keeps the full config and the
+/// price the customer saw, plus a denormalized total for fast admin listing.
+model Quote {
+  id            String   @id @default(cuid())
+  /// Short human reference shown to the customer, e.g. "PGL-8F3A2".
+  reference     String   @unique
+  fullName      String
+  email         String
+  phone         String?
+  postalCode    String?
+  message       String?
+  /// Full PergolaConfig as validated by the shared schema.
+  config        Json
+  /// Full PriceBreakdown snapshot the customer saw.
+  priceSnapshot Json
+  /// Denormalized from priceSnapshot for sorting/reporting in admin.
+  totalCents    Int
+  currency      String
+  status        String   @default("new")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email])
+}

@@ -1,0 +1,19 @@
+# Local Postgres for development without Neon.
+# Run:  docker compose up -d   (from apps/api)
+# Then set apps/api/.env to the local fallback URLs (see .env.example).
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pergola-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pergola
+      POSTGRES_PASSWORD: pergola
+      POSTGRES_DB: pergola
+    ports:
+      - "5432:5432"
+    volumes:
+      - pergola-pgdata:/var/lib/postgresql/data
+
+volumes:
+  pergola-pgdata:

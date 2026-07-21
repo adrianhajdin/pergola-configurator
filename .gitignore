@@ -1,0 +1,27 @@
+node_modules
+.turbo
+.vercel
+dist
+.next
+out
+coverage
+*.log
+*.tsbuildinfo
+.DS_Store
+
+# Local agent/workflow tooling (restorable from skills-lock.json)
+.agents/
+.claude/
+
+# env
+.env
+.env.local
+.env.*.local
+
+# prisma
+apps/api/prisma/*.db
+apps/api/prisma/*.db-journal
+
+# test artifacts
+test-results
+playwright-report
