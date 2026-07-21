@@ -6,6 +6,14 @@ submit a quote request. Built as a Turborepo monorepo: a Next.js website and a
 standalone NestJS API sharing one package of Zod schemas (see
 [spec 0001](docs/specs/0001-stack-and-architecture/index.md)).
 
+## Live
+
+- **Web**: https://pergola-web.vercel.app
+- **API**: https://pergola-api.vercel.app/api (`/health`, `/catalog`, `/price`, `/quotes`)
+- **Repo**: https://github.com/adrianhajdin/pergola-configurator
+
+Both are deployed on Vercel and backed by Neon Postgres.
+
 ## Layout
 
 ```
@@ -58,6 +66,29 @@ pnpm build          # build every workspace
 pnpm typecheck      # tsc across the workspace
 pnpm test           # vitest (pricing engine + quote service)
 ```
+
+## Deployment (Vercel)
+
+Two Vercel projects, both deployed **from the repo root** so the pnpm workspace
+resolves (the CLI can't set a per-app Root Directory non-interactively). Configs
+are passed explicitly with `--local-config`:
+
+```bash
+# API — NestJS as a serverless function (api/index.js re-exports the compiled
+# apps/api/dist/serverless.js). Needs DATABASE_URL + DIRECT_URL env vars set on
+# the Vercel project.
+vercel deploy --prod --local-config vercel.api.json
+
+# Web — Next.js static export (output: "export") -> apps/web/out. Needs
+# NEXT_PUBLIC_API_URL set to the API URL. A .vercelignore (git-ignored) that
+# excludes apps/api/ + api/ must be present for this deploy only.
+vercel deploy --prod --local-config vercel.web.json
+```
+
+`@pergola/shared` is compiled to **CommonJS** so the API can `require()` it on
+Vercel's serverless runtime (which does not support `require(ESM)`). For proper
+Git-based CI/CD, connect the repo to each project and set its Root Directory
+(`apps/web`, `apps/api`) in the Vercel dashboard.
 
 ## What's built
 

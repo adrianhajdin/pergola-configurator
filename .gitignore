@@ -25,3 +25,6 @@ apps/api/prisma/*.db-journal
 # test artifacts
 test-results
 playwright-report
+# Vercel build output dir (API functions-only deploy) + web-deploy-specific ignore
+public/
+.vercelignore
